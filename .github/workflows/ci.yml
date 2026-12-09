@@ -1,0 +1,40 @@
+name: CI-CD
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+env:
+  COMPOSE_PROJECT_NAME: angulardotnet
+
+jobs:
+  build-and-test:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build
+      - name: Levantar
+        run: docker compose up -d
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8080 >/dev/null && curl -fsS http://localhost:8080/api/event >/dev/null; then
+              echo "OK"; exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs
+          exit 1
+      - name: Limpiar
+        if: always()
+        run: docker compose down -v
+
+  deploy:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Desplegar
+        run: docker compose up -d --build
