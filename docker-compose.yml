@@ -33,7 +33,7 @@ services:
     depends_on: [db, dbinit]
     restart: on-failure
     environment:
-      ASPNETCORE_URLS: "http://+:80"
+      ASPNETCORE_URLS: "http://+:5002"
       ConnectionStrings__DefaultConnection: "Server=db;Database=AngularDotNetProject;User Id=sa;Password=Str0ng!Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=true"
 
   web:
