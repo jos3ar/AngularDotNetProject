@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Str0ng!Passw0rd"
+    volumes:
+      - dbdata:/var/opt/mssql
+
+  dbinit:
+    image: mcr.microsoft.com/mssql-tools
+    depends_on: [db]
+    restart: "no"
+    environment:
+      SA: "Str0ng!Passw0rd"
+    volumes:
+      - "./Sql Scripts:/scripts:ro"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        S="/opt/mssql-tools/bin/sqlcmd -S db -U sa -P $$SA"
+        for i in $$(seq 1 40); do $$S -Q "SELECT 1" >/dev/null 2>&1 && break; sleep 3; done
+        N=$$($$S -h -1 -W -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name='AngularDotNetProject'" | tr -d '[:space:]')
+        if [ "$$N" = "0" ]; then
+          $$S -Q "CREATE DATABASE AngularDotNetProject"
+          for f in /scripts/*.sql; do echo "Ejecutando $$f"; $$S -d AngularDotNetProject -i "$$f"; done
+        else
+          echo "BD ya existe, no se reejecutan scripts"
+        fi
+
+  api:
+    build: ./AngularDotNetProject/AngularDotNetProject
+    depends_on: [db, dbinit]
+    restart: on-failure
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=db;Database=AngularDotNetProject;User Id=sa;Password=Str0ng!Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=true"
+
+  web:
+    build: ./Angular-app
+    depends_on: [api]
+    ports:
+      - "8080:80"
+
+volumes:
+  dbdata:
