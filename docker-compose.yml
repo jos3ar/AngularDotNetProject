@@ -29,7 +29,7 @@ services:
         fi
 
   api:
-    build: ./AngularDotNetProject/AngularDotNetProject
+    build: ./AngularDotNetProject
     depends_on: [db, dbinit]
     restart: on-failure
     environment:
