@@ -23,10 +23,11 @@ services:
         N=$$($$S -h -1 -W -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name='AngularDotNetProject'" | tr -d '[:space:]')
         if [ "$$N" = "0" ]; then
           $$S -Q "CREATE DATABASE AngularDotNetProject"
-          for f in /scripts/*.sql; do echo "Ejecutando $$f"; $$S -d AngularDotNetProject -i "$$f"; done
+          for f in /scripts/*.sql; do echo "Ejecutando $$f"; $$S -d AngularDotNetProject -i "$$f" || true; done
         else
           echo "BD ya existe, no se reejecutan scripts"
         fi
+        $$S -d AngularDotNetProject -Q "IF OBJECT_ID('dbo.Events', 'U') IS NULL CREATE TABLE dbo.Events (Id INT IDENTITY(1,1) PRIMARY KEY, Name NVARCHAR(200), Description NVARCHAR(MAX), Date DATETIME2, Location NVARCHAR(200), ImageUrl NVARCHAR(500));"
 
   api:
     build: ./AngularDotNetProject
